@@ -105,14 +105,17 @@ function say(text){const t=$('toast');t.textContent=text;t.hidden=false;clearTim
 function changed(c){const s=SEED.find(x=>x.account===c.account);return !s||Object.keys(c.payments).length>0||c.nextDue!==s.nextDue;}
 let waiting=0;
 function persist(){
+  if(!coll){say('Cloud database is not connected. Nothing was saved.');return;}
+  let started=0;
   for(const c of customers){
     const id=docId(c.account), text=JSON.stringify(c);
     if(saved.get(id)===text)continue;
-    saved.set(id,text);waiting++;sync('Saving… keep this page open.');
+    started++;waiting++;sync('Saving… keep this page open.');
     coll.doc(id).set(JSON.parse(text))
-      .then(()=>{if(!--waiting)sync('✓ Saved. All phones are up to date.');})
-      .catch(()=>{waiting--;sync('NOT saved. Reload this page and try again.',true);say('That change was not saved.');});
+      .then(()=>{saved.set(id,text);waiting--;if(!waiting)sync('✓ Saved. All phones are up to date.');})
+      .catch(()=>{saved.delete(id);waiting--;sync('NOT saved. Check the internet and try again.',true);say('That change was not saved. Please retry before closing.');});
   }
+  if(!started&&!waiting&&ready)sync('✓ Saved. All phones are up to date.');
 }
 let stop=null;
 function gate(signedIn){$('login').hidden=signedIn;document.querySelector('main').hidden=!signedIn;$('backupTop').hidden=!signedIn;}
@@ -228,10 +231,14 @@ $('addCustomer').onclick=()=>openModal('Add customer',
     if(!name||!account||!(amount>0)||(base<60&&!nextDue)){say('Enter name, account, amount and next due date.');return;}
     if(customers.some(c=>c.account===account)){say('That account reference already exists.');return;}
     customers.push({name,account,monthlyAmount:amount,base,nextDue,payments:{}});persist();closeModal();refresh();});
-async function download(text,filename){
-  const d=window.claude&&await claude.use('downloads');
-  if(!d){say('Saving a file is not available here.');return;}
-  try{await d.save({filename,data:text});}catch(e){say('The file was not saved.');}
+function download(text,filename,mimeType='application/octet-stream'){
+  try{
+    const blob=new Blob([text],{type:mimeType});
+    const url=URL.createObjectURL(blob);
+    const a=document.createElement('a');a.href=url;a.download=filename;
+    document.body.appendChild(a);a.click();a.remove();
+    setTimeout(()=>URL.revokeObjectURL(url),1500);
+  }catch(e){say('The file could not be downloaded.');}
 }
 const csv=lines=>lines.map(r=>r.map(x=>'"'+String(x??'').replace(/"/g,'""')+'"').join(',')).join('\n');
 $('backup').onclick=$('backupTop').onclick=()=>download(JSON.stringify({version:2,exportedAt:new Date().toISOString(),customers}),'rd-collection-backup-'+todayISO()+'.json','application/json');
