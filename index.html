@@ -120,28 +120,65 @@ function persist(){
 let stop=null;
 function gate(signedIn){$('login').hidden=signedIn;document.querySelector('main').hidden=!signedIn;$('backupTop').hidden=!signedIn;}
 function connect(){
-  if(!window.firebase||typeof firebaseConfig==='undefined'||firebaseConfig.apiKey.startsWith('PASTE')){
-    gate(false);$('loginText').textContent='Setup is not finished. Check the internet and firebase-config.js.';$('signIn').hidden=true;return;}
-  firebase.initializeApp(firebaseConfig);
-  const auth=firebase.auth();coll=firebase.firestore().collection('customers');
-  $('signIn').onclick=()=>auth.signInWithPopup(new firebase.auth.GoogleAuthProvider())
-    .catch(()=>{$('loginText').textContent='Sign-in did not work. Open this page in Chrome and try again.';});
-  $('signOut').onclick=()=>auth.signOut();
-  auth.onAuthStateChanged(user=>{
-    if(stop){stop();stop=null;}
-    ready=false;customers=[];saved=new Map();closeModal();refresh();gate(!!user);
-    if(!user)return;
-    sync('Connecting…');
-    stop=coll.onSnapshot({includeMetadataChanges:true},snap=>{
-      const docs=snap.docs.map(d=>d.data());
-      customers=normalise(docs);
-      saved=new Map(customers.map(c=>[docId(c.account),JSON.stringify(c)]));
-      if(!snap.metadata.fromCache){ready=true;if(!waiting)sync('✓ Connected. Changes save by themselves.');
-        if(!customers.length){sync('No customers yet. Under More, choose Restore backup and pick the data file.');document.querySelector('details.more').open=true;}}
-      else if(ready)sync('No internet. Wait before marking payments.',true);
-      refresh();
-    },e=>{ready=false;gate(false);$('loginText').textContent=e.code==='permission-denied'?user.email+' is not allowed. Sign out and use the right account.':'Could not load. Check the internet and reload.';$('signOut').hidden=false;});
-  });
+  if(!window.firebase||typeof firebaseConfig==='undefined'||!firebaseConfig.apiKey||firebaseConfig.apiKey.startsWith('PASTE')){
+    gate(false);$('loginText').textContent='Firebase setup is incomplete. Check firebase-config.js and reload.';$('signIn').hidden=true;return;
+  }
+  try{
+    if(!firebase.apps.length)firebase.initializeApp(firebaseConfig);
+    const auth=firebase.auth();
+    coll=firebase.firestore().collection('customers');
+    const provider=new firebase.auth.GoogleAuthProvider();
+    provider.setCustomParameters({prompt:'select_account'});
+
+    $('signIn').onclick=async()=>{
+      $('signIn').disabled=true;
+      $('loginText').textContent='Opening Google sign-in…';
+      try{
+        await auth.signInWithRedirect(provider);
+      }catch(error){
+        console.error('Firebase sign-in error:',error);
+        $('signIn').disabled=false;
+        $('loginText').textContent='Sign-in error: '+(error.code||'unknown')+' — '+(error.message||'Please try again.');
+      }
+    };
+    $('signOut').onclick=()=>auth.signOut();
+    auth.getRedirectResult().catch(error=>{
+      console.error('Firebase redirect result error:',error);
+      $('loginText').textContent='Google sign-in error: '+(error.code||'unknown')+' — '+(error.message||'Please try again.');
+      $('signIn').disabled=false;
+    });
+    auth.onAuthStateChanged(user=>{
+      if(stop){stop();stop=null;}
+      ready=false;customers=[];saved=new Map();closeModal();refresh();gate(!!user);
+      if(!user)return;
+      sync('Connecting…');
+      stop=coll.onSnapshot({includeMetadataChanges:true},snap=>{
+        const docs=snap.docs.map(d=>d.data());
+        customers=normalise(docs);
+        saved=new Map(customers.map(c=>[docId(c.account),JSON.stringify(c)]));
+        if(!snap.metadata.fromCache){
+          ready=true;
+          if(!waiting)sync('✓ Connected. Changes save by themselves.');
+          if(!customers.length){
+            sync('No customers yet. Under More, choose Restore backup and pick the data file.');
+            document.querySelector('details.more').open=true;
+          }
+        }else if(ready)sync('No internet. Wait before marking payments.',true);
+        refresh();
+      },error=>{
+        ready=false;gate(false);
+        console.error('Firestore listener error:',error);
+        $('loginText').textContent=error.code==='permission-denied'
+          ?user.email+' is not allowed. Sign out and use an authorized account.'
+          :'Firestore error: '+(error.code||'unknown')+' — '+(error.message||'Check the internet and reload.');
+        $('signOut').hidden=false;
+      });
+    });
+  }catch(error){
+    console.error('Firebase initialization error:',error);
+    gate(false);
+    $('loginText').textContent='Firebase initialization error: '+(error.message||String(error));
+  }
 }
 function pay(c,n){return c.payments[n]||{status:n<=c.base?'paid':'pending',amount:c.monthlyAmount,date:null,audit:[]};}
 /* Due date of instalment n, counted from the next due date in the bank list. */
