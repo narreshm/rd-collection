@@ -1,0 +1,250 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"></head><body style="margin:0">
+<title>RD Collection Manager</title>
+<style>
+:root{--bg:#f3f6fb;--card:#fff;--ink:#172338;--muted:#6c7890;--line:#e4e9f1;--blue:#2859d8;--green:#16734e;--red:#b83243;--amber:#9b6413}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);font:15px/1.45 system-ui,-apple-system,Segoe UI,Arial;color:var(--ink)}
+header{background:#14233b;color:white;padding:20px 16px 18px;border-radius:0 0 22px 22px}
+.wrap{max-width:1050px;margin:auto;padding:0 14px}header .wrap{display:flex;justify-content:space-between;gap:12px;align-items:center}
+h1{font-size:21px;margin:0 0 3px}.sub{font-size:12px;color:#c5d0e2}
+main{max-width:1050px;margin:16px auto;padding:0 14px 34px}
+.monthbar{display:flex;gap:8px;align-items:center;margin:14px 0;flex-wrap:wrap}.monthbar select,.monthbar input,.field{border:1px solid var(--line);background:white;border-radius:10px;padding:11px;font:inherit;color:var(--ink)}
+.monthbar select{flex:1;min-width:155px}.monthbar label{font-size:12px;color:var(--muted)}
+.cards{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin:12px 0}
+.card{background:white;border:1px solid var(--line);border-radius:14px;padding:14px;min-width:0}.k{font-size:11px;color:var(--muted);font-weight:700;text-transform:uppercase;letter-spacing:.035em}.v{font-size:clamp(19px,3vw,26px);font-weight:800;margin-top:5px;overflow-wrap:anywhere}.hint{font-size:11px;color:var(--muted);margin-top:2px}
+.panel{background:white;border:1px solid var(--line);border-radius:15px;padding:14px;margin-top:13px}
+.tools{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}.tools input{flex:1;min-width:170px}.tools select{min-width:135px}
+input,select,textarea{border:1px solid var(--line);border-radius:9px;padding:10px;font:inherit;background:white;color:var(--ink)}button{border:0;border-radius:9px;padding:10px 13px;font:inherit;font-weight:650;cursor:pointer;background:#edf1f8;color:#24334b}
+.primary{background:var(--blue);color:white}.paidbtn{background:#e5f5ec;color:var(--green)}.pendingbtn{background:#fff0e9;color:#a34819}.danger{background:#ffeaec;color:var(--red)}
+table{width:100%;border-collapse:collapse;white-space:nowrap}th,td{padding:10px 8px;border-bottom:1px solid var(--line);text-align:left}th{font-size:10px;color:var(--muted);text-transform:uppercase}td.amount{text-align:right;font-variant-numeric:tabular-nums}
+.tablewrap{overflow:auto}.status{display:inline-block;border-radius:30px;padding:4px 8px;font-size:11px;font-weight:750}.status.paid{background:#e5f5ec;color:var(--green)}.status.pending{background:#fff0e9;color:#a34819}
+.actions{display:flex;gap:5px}.small{font-size:12px;padding:7px 9px}.muted{color:var(--muted)}.notice{font-size:12px;color:#73551a;background:#fff7e6;border:1px solid #f3dfb3;padding:10px;border-radius:10px;margin-top:12px}
+.grid60{display:grid;grid-template-columns:repeat(10,1fr);gap:5px;margin-top:12px}.monthcell{padding:8px 2px;text-align:center;border-radius:7px;font-size:11px;font-weight:700}.monthcell.paid{background:#dcf3e5;color:#176b45}.monthcell.pending{background:#ffebd0;color:#8c5811}.monthcell.future{background:#edf0f5;color:#8791a2}
+.rowhead{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}.modalback{position:fixed;inset:0;background:#0c172a99;display:none;align-items:center;justify-content:center;padding:14px;z-index:5}.modal{background:white;border-radius:16px;padding:18px;width:min(100%,460px);max-height:90vh;overflow:auto}.modal h2{margin:0 0 12px;font-size:19px}.formrow{display:grid;gap:5px;margin:10px 0}.formrow label{font-size:12px;color:var(--muted);font-weight:650}.modalfoot{display:flex;gap:8px;justify-content:flex-end;margin-top:14px}
+.audititem{border-left:3px solid #cbd5e5;padding:7px 10px;margin:8px 0;background:#f8faff;border-radius:0 8px 8px 0;font-size:12px}
+.tabs{display:flex;gap:7px;overflow:auto;margin:12px 0}.tabs button.active{background:#dfe8ff;color:#214ab5}
+footer{font-size:11px;color:var(--muted);padding:14px 2px}
+@media(max-width:680px){header .wrap{align-items:flex-start}.cards{grid-template-columns:repeat(2,1fr)}.grid60{grid-template-columns:repeat(6,1fr)}.panel{padding:11px}h1{font-size:19px}.hide-mobile{display:none}}
+@media(max-width:680px){table,tbody{display:block;width:100%;min-width:0!important}thead{display:none}#customerRows tr{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;padding:10px 0;border-bottom:1px solid #e5e7eb}#customerRows td{display:block;border:0;padding:0}#customerSelect{width:100%;min-width:0;max-width:100%}#customerRows td:first-child,#customerRows td:last-child{width:100%}}
+.histrow td{width:100%!important}.histsum{font-weight:700;font-size:15px;margin:4px 0 8px}.mline{display:grid;grid-template-columns:1fr 1.2fr auto;gap:8px;width:100%;text-align:left;margin:0 0 4px;padding:9px 10px;border:0;border-radius:8px;font:inherit;font-size:13px}.mline.paid{background:#e7f6ec;color:#17603a}.mline.pending{background:#f1f3f7;color:#374151}
+#customerRows tr.due,#customerRows tr.done{border-radius:10px;padding:10px;margin-bottom:6px}#customerRows tr.due{background:#ffe8cc}#customerRows tr.done{background:#e6dcfb}tr.due .status,.mline.pending{background:#ffd8a8!important;color:#8a4500!important}.audititem.due{background:#ffe8cc;border-left-color:#f08c00}.donetag{background:#5f3dc4;color:#fff}.legend{display:flex;gap:14px;font-size:12px;margin:8px 0}.legend i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:5px;vertical-align:-1px}
+body{font-size:18px}.wrap{font-size:18px}.hint,.k,.muted,.legend,header p,label{font-size:16px!important}#customerRows .muted{font-size:15px!important}
+.v{font-size:28px!important}button,input,select,textarea{font-size:18px!important;min-height:52px}button.small{font-size:18px!important;padding:10px 16px}
+#customerRows td{font-size:19px}#customerRows td b{font-size:20px}.status{font-size:15px!important}#customerRows .actions{display:flex;gap:10px;width:100%}#customerRows .actions button{flex:1}
+.audititem,.notice{font-size:16px}.audititem button{width:100%;margin-top:8px}.mline{font-size:16px!important}.histsum{font-size:19px}.ask{font-size:22px;margin:8px 0}.modalfoot button{flex:1}.legend{flex-wrap:wrap}
+.paidbtn{background:#157347!important;color:#fff!important}#sort{display:none}
+.cards .card:nth-child(4){display:none}.cards .card:nth-child(3){grid-column:1/-1}
+.cards{grid-template-columns:1fr!important}.v{white-space:nowrap}input,select,textarea{box-sizing:border-box;max-width:100%}details.more{margin:12px 0}details.more>summary{font-size:18px;font-weight:700;padding:14px;background:#fff;border-radius:12px;cursor:pointer}
+</style><style>:root{color-scheme:light}#sync{font-weight:700;font-size:16px;margin:10px 0;color:#16734e}#sync.bad{color:#b83243}#toast{position:fixed;left:16px;right:16px;bottom:calc(16px + env(safe-area-inset-bottom,0px));background:#172338;color:#fff;padding:14px;border-radius:12px;z-index:50;font-size:18px}</style>
+
+<header><div class="wrap"><div><h1>RD Collection Manager</h1><div class="sub">Who has paid this month</div></div><button id="backupTop">Backup</button></div></header>
+<div id="login" style="padding:24px 16px;text-align:center"><p id="loginText">Please sign in to see the records.</p><button id="signIn">Sign in with Google</button> <button id="signOut" hidden>Sign out</button></div>
+<main hidden>
+<div id="sync" role="status">Connecting…</div>
+<div class="monthbar"><div><label for="monthSelect">Choose month</label><br><select id="monthSelect"></select></div></div>
+<section class="cards">
+<div class="card"><div class="k">Total this month</div><div class="v" id="expected">₹0</div><div class="hint" id="expHint"></div></div>
+<div class="card"><div class="k">Money received</div><div class="v" id="collected">₹0</div><div class="hint" id="paidCount">0 customers paid</div></div>
+<div class="card"><div class="k">Still to collect</div><div class="v" id="pending">₹0</div><div class="hint" id="pendingCount">0 customers pending</div></div>
+<div class="card"><div class="k">Collection rate</div><div class="v" id="rate">0%</div><div class="hint" id="rateHint">0 of 0 customers paid</div></div>
+</section>
+<section class="panel"><div id="legacy"></div><div id="alerts"></div></section>
+<section class="panel">
+<div class="rowhead"><strong>All people</strong><span class="muted" id="visibleCount"></span></div>
+<div class="tools"><input id="search" placeholder="Type a name to find"><select id="filter"><option value="all">Show everyone</option><option value="completed">Show finished (60 months)</option><option value="pending">Show not paid</option><option value="paid">Show paid</option></select><select id="sort"><option value="due">Sort by due date</option><option value="name">Sort by name</option><option value="amount">Highest installment</option></select></div>
+<div class="legend"><span><i style="background:#ffd8a8"></i>Not paid</span><span><i style="background:#e6dcfb"></i>Finished 60 months</span><span><i style="background:#fff;border:1px solid #ccc"></i>Paid</span></div><div class="tablewrap"><table><thead><tr><th>Customer / Account</th><th>Due date</th><th>Monthly RD</th><th>Status</th><th>Action</th></tr></thead><tbody id="customerRows"></tbody></table></div>
+</section>
+
+
+<details class="more"><summary>More: add person, backup</summary><p><button class="primary" id="addCustomer">+ Add customer</button></p><section class="panel">
+<strong>Backup and restore</strong>
+<p class="muted" style="font-size:12px">Changes save online and show on every phone that opens this page. Download a backup now and then.</p>
+<div class="tools"><button class="primary" id="backup">Download backup</button><label class="small" for="restoreFile" style="border:1px solid var(--line);border-radius:9px;padding:10px;cursor:pointer">Restore backup</label><input id="restoreFile" type="file" accept=".json,application/json" style="display:none"><button id="exportCSV">Export customer CSV</button><button class="small" id="exportAudit">Export audit CSV</button></div>
+</section></details>
+<div class="notice"><b>How dates work:</b> the due date in the bank list is treated as the next unpaid instalment, with one instalment each month after it. Months already paid come from the bank list, not from receipts. Late fees and maturity value are not calculated.</div>
+<footer>Private local tracker · Keep backup files secure · Account numbers are masked in this app.</footer>
+</main>
+<div id="toast" role="alert" hidden></div>
+<div class="modalback" id="modalBack"><div class="modal"><h2 id="modalTitle">Record payment</h2><div id="modalBody"></div><div class="modalfoot"><button id="cancelModal">Cancel</button><button class="primary" id="saveModal">Save changes</button></div></div></div>
+<script src="https://www.gstatic.com/firebasejs/13.5.1/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/13.5.1/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore-compat.js"></script>
+<script src="firebase-config.js"></script>
+<script>
+
+const SEED=[];
+const KEY='rd_collection_manager_v1';
+const $=id=>document.getElementById(id);
+const money=n=>'₹'+Number(n||0).toLocaleString('en-IN');
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pad=n=>String(n).padStart(2,'0');
+const todayISO=()=>{const d=new Date();return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());};
+const MON=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+const fmt=s=>s?Number(s.slice(8))+' '+MON[s.slice(5,7)-1]+' '+s.slice(0,4):'No date';
+const monthName=k=>MON[k%12]+' '+Math.floor(k/12);
+const monthKey=s=>Number(s.slice(0,4))*12+Number(s.slice(5,7))-1;
+/* Works with both old-app records and new ones. Only manual entries are kept in payments. */
+function normalise(list){
+  const seen=new Set(), out=[];
+  for(const c of list){
+    if(!c||!c.account||seen.has(c.account))continue; seen.add(c.account);
+    const s=SEED.find(x=>x.account===c.account);
+    const payments={};
+    for(const [n,p] of Object.entries(c.payments||{}))if(p&&!p.baseline&&(p.audit||[]).length)payments[n]=p;
+    out.push({account:c.account,name:String(s?.name||c.name||''),monthlyAmount:Number(s?.monthlyAmount||c.monthlyAmount||0),
+      base:Number(s?s.base:(c.base??c.monthsPaidUpto??0)),nextDue:s?s.nextDue:(c.nextDue||null),payments,
+      legacy:c.legacy??(c.base===undefined&&Object.keys(payments).length>0)});
+  }
+  for(const s of SEED)if(!seen.has(s.account))out.push({...s,payments:{}});
+  return out;
+}
+let customers=normalise([]), coll=null, ready=false, saved=new Map(), queue=Promise.resolve();
+const docId=a=>'c'+Array.from(a).map(x=>x.codePointAt(0).toString(36)).join('-');
+function sync(text,bad){const e=$('sync');e.textContent=text;e.className=bad?'bad':'';}
+function say(text){const t=$('toast');t.textContent=text;t.hidden=false;clearTimeout(t.timer);t.timer=setTimeout(()=>t.hidden=true,5000);}
+function changed(c){const s=SEED.find(x=>x.account===c.account);return !s||Object.keys(c.payments).length>0||c.nextDue!==s.nextDue;}
+let waiting=0;
+function persist(){
+  for(const c of customers){
+    const id=docId(c.account), text=JSON.stringify(c);
+    if(saved.get(id)===text)continue;
+    saved.set(id,text);waiting++;sync('Saving… keep this page open.');
+    coll.doc(id).set(JSON.parse(text))
+      .then(()=>{if(!--waiting)sync('✓ Saved. All phones are up to date.');})
+      .catch(()=>{waiting--;sync('NOT saved. Reload this page and try again.',true);say('That change was not saved.');});
+  }
+}
+let stop=null;
+function gate(signedIn){$('login').hidden=signedIn;document.querySelector('main').hidden=!signedIn;$('backupTop').hidden=!signedIn;}
+function connect(){
+  if(!window.firebase||typeof firebaseConfig==='undefined'||firebaseConfig.apiKey.startsWith('PASTE')){
+    gate(false);$('loginText').textContent='Setup is not finished. Check the internet and firebase-config.js.';$('signIn').hidden=true;return;}
+  firebase.initializeApp(firebaseConfig);
+  const auth=firebase.auth();coll=firebase.firestore().collection('customers');
+  $('signIn').onclick=()=>auth.signInWithPopup(new firebase.auth.GoogleAuthProvider())
+    .catch(()=>{$('loginText').textContent='Sign-in did not work. Open this page in Chrome and try again.';});
+  $('signOut').onclick=()=>auth.signOut();
+  auth.onAuthStateChanged(user=>{
+    if(stop){stop();stop=null;}
+    ready=false;customers=[];saved=new Map();closeModal();refresh();gate(!!user);
+    if(!user)return;
+    sync('Connecting…');
+    stop=coll.onSnapshot({includeMetadataChanges:true},snap=>{
+      const docs=snap.docs.map(d=>d.data());
+      customers=normalise(docs);
+      saved=new Map(customers.map(c=>[docId(c.account),JSON.stringify(c)]));
+      if(!snap.metadata.fromCache){ready=true;if(!waiting)sync('✓ Connected. Changes save by themselves.');
+        if(!customers.length){sync('No customers yet. Under More, choose Restore backup and pick the data file.');document.querySelector('details.more').open=true;}}
+      else if(ready)sync('No internet. Wait before marking payments.',true);
+      refresh();
+    },e=>{ready=false;gate(false);$('loginText').textContent=e.code==='permission-denied'?user.email+' is not allowed. Sign out and use the right account.':'Could not load. Check the internet and reload.';$('signOut').hidden=false;});
+  });
+}
+function pay(c,n){return c.payments[n]||{status:n<=c.base?'paid':'pending',amount:c.monthlyAmount,date:null,audit:[]};}
+/* Due date of instalment n, counted from the next due date in the bank list. */
+function dueDate(c,n){
+  if(!c.nextDue)return null;
+  const k=monthKey(c.nextDue)+n-(c.base+1), y=Math.floor(k/12), m=k%12;
+  const d=Math.min(Number(c.nextDue.slice(8)),new Date(y,m+1,0).getDate());
+  return y+'-'+pad(m+1)+'-'+pad(d);
+}
+const completed=c=>{for(let n=1;n<=60;n++)if(pay(c,n).status!=='paid')return false;return true;};
+function unpaidBefore(c,date){const r=[];for(let n=1;n<=60;n++){const d=dueDate(c,n);if(d&&d<date&&pay(c,n).status!=='paid')r.push(n);}return r;}
+function instalmentIn(c,k){if(!c.nextDue)return null;const n=c.base+1+k-monthKey(c.nextDue);return n>=1&&n<=60?n:null;}
+let month=monthKey(todayISO());
+const rowsForMonth=()=>customers.map(c=>({c,n:instalmentIn(c,month)})).filter(r=>r.n&&!(r.c.base>=60&&completed(r.c)));
+function renderCards(){
+  const rows=rowsForMonth();let exp=0,got=0,paid=0,left=0;
+  rows.forEach(({c,n})=>{exp+=c.monthlyAmount;const p=pay(c,n);if(p.status==='paid'){got+=Number(p.amount??c.monthlyAmount);paid++;}else left+=c.monthlyAmount;});
+  $('expected').textContent=money(exp);$('collected').textContent=money(got);$('pending').textContent=money(left);
+  $('expHint').textContent=rows.length+' payments in '+monthName(month);
+  $('paidCount').textContent=paid+' people paid';$('pendingCount').textContent=(rows.length-paid)+' not paid';
+  $('rate').textContent=(rows.length?Math.round(paid/rows.length*100):0)+'%';$('rateHint').textContent=paid+' of '+rows.length+' instalments';
+}
+function renderAlerts(){
+  const t=todayISO(), late=[], now=[], nodate=[];
+  customers.forEach(c=>{
+    if(completed(c))return;
+    if(!c.nextDue){nodate.push(c);return;}
+    const o=unpaidBefore(c,t);if(o.length)late.push({c,list:o});
+    for(let n=1;n<=60;n++)if(dueDate(c,n)===t&&pay(c,n).status!=='paid')now.push({c,list:[n]});
+  });
+  const block=(title,items)=>'<strong>'+title+' ('+items.length+')</strong>'+(items.map(({c,list})=>
+    `<div class="audititem due"><div class="rowhead"><span><b>${esc(c.name)}</b> · ${esc(c.account)}<br>${money(c.monthlyAmount*list.length)} · ${list.length>1?list.length+' months, since ':'due '}${fmt(dueDate(c,list[0]))}</span><button class="small paidbtn" data-pay="${esc(c.account)}" data-n="${list[0]}">✓ Mark ${fmt(dueDate(c,list[0])).slice(-8)} paid</button></div></div>`).join('')||'<p class="muted">None</p>');
+  $('alerts').innerHTML=block('Due today',now)+'<div style="margin-top:12px">'+block('Late, not paid',late)+'</div>'+
+    (nodate.length?`<div class="notice">No due date, so not counted: ${nodate.map(c=>esc(c.name)+' <button class="small" data-date="'+esc(c.account)+'">Set date</button>').join(', ')}</div>`:'');
+  const old=[];customers.forEach(c=>{if(c.legacy)Object.keys(c.payments).forEach(n=>old.push(esc(c.name)+': instalment '+n+(dueDate(c,+n)?' ('+fmt(dueDate(c,+n))+')':'')+' marked '+esc(c.payments[n].status)));});
+  $('legacy').innerHTML=old.length?'<div class="notice"><b>Check your earlier entries.</b> The old version labelled months differently, so confirm these are on the right month:<br>'+old.join('<br>')+'</div>':'';
+}
+function renderRows(){
+  const q=$('search').value.toLowerCase(), f=$('filter').value, s=$('sort').value;
+  const base=f==='completed'?customers.filter(completed).map(c=>({c,n:60})):rowsForMonth();
+  if(f==='all')base.push(...customers.filter(c=>completed(c)&&!base.some(r=>r.c===c)).map(c=>({c,n:60})));
+  let list=base.filter(({c,n})=>(c.name+' '+c.account).toLowerCase().includes(q)&&(f==='all'||f==='completed'||pay(c,n).status===f));
+  list.sort((a,b)=>completed(a.c)-completed(b.c)||(s==='amount'?b.c.monthlyAmount-a.c.monthlyAmount:s==='name'?a.c.name.localeCompare(b.c.name):String(dueDate(a.c,a.n)).localeCompare(String(dueDate(b.c,b.n)))||a.c.name.localeCompare(b.c.name)));
+  $('visibleCount').textContent=list.length+' shown';
+  $('customerRows').innerHTML=list.map(({c,n})=>{const p=pay(c,n),d=dueDate(c,n),done=completed(c),st=done?'FINISHED':p.status==='paid'?'PAID':d<todayISO()?'LATE':d===todayISO()?'DUE TODAY':'NOT PAID';
+    return `<tr class="${done?'done':p.status==='paid'?'':'due'}"><td><b>${esc(c.name)}</b><br><span class="muted" style="font-size:11px">${esc(c.account)} · ${paidTotal(c)} of 60 months paid</span></td><td>${done?'All paid':fmt(d)}</td><td class="amount">${money(c.monthlyAmount)}</td><td><span class="status ${done?'donetag':p.status}">${st}</span></td><td><div class="actions"><button class="small ${p.status==='paid'?'pendingbtn':'paidbtn'}" data-pay="${esc(c.account)}" data-n="${n}">${p.status==='paid'?'Undo':'✓ Mark paid'}</button><button class="small" data-history="${esc(c.account)}">${openAcc===c.account?'Close':'See months'}</button></div></td></tr>`+(openAcc===c.account?historyRow(c):'');}).join('')||'<tr><td colspan="5">No matching customers.</td></tr>';
+}
+let openAcc=null;
+const paidTotal=c=>{let t=0;for(let n=1;n<=60;n++)if(pay(c,n).status==='paid')t++;return t;};
+function historyRow(c){
+  const paid=paidTotal(c);let list='';
+  for(let n=1;n<=60;n++){const p=pay(c,n),d=dueDate(c,n);
+    list+=`<button class="mline ${p.status}" data-pay="${esc(c.account)}" data-n="${n}"><span>Month ${n}</span><span>${d?fmt(d):''}</span><b>${p.status==='paid'?'Paid':d&&d<todayISO()?'Late':'Not paid'}</b></button>`;}
+  const log=[];Object.entries(c.payments).forEach(([n,p])=>(p.audit||[]).forEach(a=>log.push(`<div class="audititem"><b>Month ${n} · ${esc(a.action)}</b><br>${esc(a.changedAt)} · ${esc(a.note)}</div>`)));
+  return `<tr class="histrow"><td colspan="5"><div class="histsum">${paid} of 60 months paid · ${60-paid} left</div>${list}${log.length?'<p><b>Changes made</b></p>'+log.join(''):''}<button class="small" data-history="${esc(c.account)}">Close months</button></td></tr>`;
+}
+function refresh(){renderCards();renderAlerts();renderRows();}
+let save=null;
+function openModal(title,body,fn){if(!ready){say('Not connected yet, so changes cannot be saved.');return false;}$('modalTitle').textContent=title;$('modalBody').innerHTML=body;save=fn;$('saveModal').textContent='Save';$('cancelModal').textContent='No, go back';$('modalBack').style.display='flex';return true;}
+function closeModal(){$('modalBack').style.display='none';save=null;}
+const row=(label,html)=>`<div class="formrow"><label>${label}</label>${html}</div>`;
+function openPayment(account,n){
+  const c=customers.find(x=>x.account===account), p=pay(c,n), d=dueDate(c,n), undo=p.status==='paid';
+  const when=d?monthName(monthKey(d)):'month '+n;
+  openModal(undo?'Undo payment?':'Money received?',
+    `<p class="ask"><b>${esc(c.name)}</b><br>${when}</p>`+
+    (undo?`<p class="ask">This will change it back to <b>Not paid</b>.</p>`
+      :row('Amount (₹)',`<input id="editAmount" type="number" inputmode="numeric" min="1" value="${c.monthlyAmount}">`)),
+    ()=>{const c=customers.find(x=>x.account===account), p=pay(c,n), status=undo?'pending':'paid', amount=undo?c.monthlyAmount:Number($('editAmount').value);
+      if(!(amount>0)){say('Please type the amount.');return;}
+      c.payments[n]={status,amount,date:undo?null:todayISO(),baseline:false,audit:[...(p.audit||[]),{action:p.status.toUpperCase()+' → '+status.toUpperCase(),changedAt:new Date().toLocaleString(),note:undo?'Undone':'Received'}]};
+      persist();closeModal();refresh();});
+  if($('modalBack').style.display==='flex')$('saveModal').textContent=undo?'Yes, undo':'Yes, paid';
+}
+document.addEventListener('click',e=>{
+  const b=e.target.closest('button');if(!b)return;
+  if(b.dataset.pay)openPayment(b.dataset.pay,Number(b.dataset.n));
+  if(b.dataset.history){const a=b.dataset.history;openAcc=openAcc===a?null:a;renderRows();
+    const h=document.querySelector('#customerRows [data-history="'+CSS.escape(a)+'"]');if(h&&!openAcc)h.closest('tr').scrollIntoView({block:'nearest'});}
+  if(b.dataset.date){const c=customers.find(x=>x.account===b.dataset.date);openModal(c.name,row('Next due date','<input id="newDue" type="date">'),()=>{if(!$('newDue').value)return;const c=customers.find(x=>x.account===b.dataset.date);c.nextDue=$('newDue').value;persist();closeModal();refresh();});}
+});
+$('saveModal').onclick=()=>save&&save();
+$('cancelModal').onclick=closeModal;$('modalBack').onclick=e=>{if(e.target===$('modalBack'))closeModal();};
+$('addCustomer').onclick=()=>openModal('Add customer',
+  row('Customer name','<input id="newName">')+row('Account reference (masked)','<input id="newAccount">')+row('Monthly installment (₹)','<input id="newAmount" type="number" min="1">')+row('Months already paid (0–60)','<input id="newMonths" type="number" min="0" max="60" value="0">')+row('Next due date','<input id="newDue" type="date">'),
+  ()=>{const name=$('newName').value.trim(),account=$('newAccount').value.trim(),amount=Number($('newAmount').value),base=Math.max(0,Math.min(60,Math.floor(Number($('newMonths').value)||0))),nextDue=$('newDue').value||null;
+    if(!name||!account||!(amount>0)||(base<60&&!nextDue)){say('Enter name, account, amount and next due date.');return;}
+    if(customers.some(c=>c.account===account)){say('That account reference already exists.');return;}
+    customers.push({name,account,monthlyAmount:amount,base,nextDue,payments:{}});persist();closeModal();refresh();});
+async function download(text,filename){
+  const d=window.claude&&await claude.use('downloads');
+  if(!d){say('Saving a file is not available here.');return;}
+  try{await d.save({filename,data:text});}catch(e){say('The file was not saved.');}
+}
+const csv=lines=>lines.map(r=>r.map(x=>'"'+String(x??'').replace(/"/g,'""')+'"').join(',')).join('\n');
+$('backup').onclick=$('backupTop').onclick=()=>download(JSON.stringify({version:2,exportedAt:new Date().toISOString(),customers}),'rd-collection-backup-'+todayISO()+'.json','application/json');
+$('restoreFile').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{const o=JSON.parse(await f.text()),a=Array.isArray(o)?o:o.customers;if(!Array.isArray(a))throw 0;openModal('Restore backup?','<p class="ask">This adds the people in the file and updates matching ones, on every phone.</p>',()=>{const all=new Map(customers.map(c=>[c.account,c]));
+      for(const c of a){const cur=all.get(c.account);all.set(c.account,cur&&c.base===undefined?{...cur,payments:{...cur.payments,...normalise([c])[0].payments},legacy:true}:c);}
+      customers=normalise([...all.values()]);persist();closeModal();refresh();});}catch(x){say('Could not read this backup file.');}e.target.value='';};
+$('exportCSV').onclick=()=>download(csv([['Account (masked)','Name','Monthly installment','Months paid in bank list','Next due date'],...customers.map(c=>[c.account,c.name,c.monthlyAmount,c.base,c.nextDue||''])]),'rd-customers.csv','text/csv');
+$('exportAudit').onclick=()=>{const l=[['Account','Customer','Instalment','Action','Changed at','Note']];customers.forEach(c=>Object.entries(c.payments).forEach(([n,p])=>(p.audit||[]).forEach(a=>l.push([c.account,c.name,n,a.action,a.changedAt,a.note]))));download(csv(l),'rd-payment-audit.csv','text/csv');};
+{const now=monthKey(todayISO());for(let k=now-60;k<=now+60;k++)$('monthSelect').add(new Option(monthName(k),k));$('monthSelect').value=month;}
+$('monthSelect').onchange=()=>{month=Number($('monthSelect').value);renderCards();renderRows();};
+['search','filter','sort'].forEach(id=>$(id).addEventListener('input',renderRows));
+refresh();
+connect();
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)refresh();});
+</script>
+</body></html>
